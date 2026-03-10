@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAMADAN SIMULATOR - Hunger Strike Royale</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bungee+Shade&family=Russo+One&family=Press+Start+2P&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:#0a0a0f; font-family:'Russo One',sans-serif; }
+
+/* ========== SCREENS ========== */
+.screen { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; z-index:10; transition:opacity .4s; }
+.screen.active { display:flex; }
+
+/* ========== MENU ========== */
+#menu-screen { background: radial-gradient(ellipse at 50% 30%, #1a1a2e 0%, #0a0a0f 70%); }
+#menu-particles { position:absolute; inset:0; z-index:0; }
+.menu-content { position:relative; z-index:1; text-align:center; }
+.game-title { font-family:'Bungee Shade',cursive; font-size:clamp(28px,5vw,56px); color:#FFD700;
+  text-shadow: 0 0 10px #FFD700, 0 0 20px #FFD700, 0 0 40px #cc8800, 0 0 80px #cc8800;
+  animation: titlePulse 2s ease-in-out infinite; margin-bottom:5px; line-height:1.2; }
+.game-subtitle { font-family:'Press Start 2P',monospace; font-size:clamp(10px,1.8vw,16px); color:#00E676;
+  text-shadow: 0 0 10px #00E676, 0 0 20px #00E676;
+  animation: subtitleGlow 3s ease-in-out infinite; margin-bottom:40px; letter-spacing:2px; }
+
+@keyframes titlePulse { 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.3)} }
+@keyframes subtitleGlow { 0%,100%{opacity:.8} 50%{opacity:1} }
+
+.menu-btn { display:block; width:320px; max-width:90vw; margin:10px auto; padding:16px 24px; border:2px solid;
+  background:rgba(255,255,255,0.03); color:#fff; font-family:'Russo One',sans-serif; font-size:18px;
+  cursor:pointer; position:relative; overflow:hidden; transition:all .3s; border-radius:8px; letter-spacing:1px; }
+.menu-btn.gold { border-color:#FFD700; color:#FFD700; text-shadow:0 0 10px rgba(255,215,0,.5); }
+.menu-btn.gold:hover { background:rgba(255,215,0,.15); box-shadow:0 0 30px rgba(255,215,0,.3); transform:scale(1.05); }
+.menu-btn.green { border-color:#00E676; color:#00E676; text-shadow:0 0 10px rgba(0,230,118,.5); }
+.menu-btn.green:hover { background:rgba(0,230,118,.15); box-shadow:0 0 30px rgba(0,230,118,.3); transform:scale(1.05); }
+.menu-btn.red { border-color:#ff4444; color:#ff4444; text-shadow:0 0 10px rgba(255,68,68,.5); }
+.menu-btn.red:hover { background:rgba(255,68,68,.15); box-shadow:0 0 30px rgba(255,68,68,.3); transform:scale(1.05); }
+.menu-btn.purple { border-color:#BB86FC; color:#BB86FC; }
+.menu-btn.purple:hover { background:rgba(187,134,252,.15); box-shadow:0 0 30px rgba(187,134,252,.3); transform:scale(1.05); }
+.btn-emoji { margin-right:8px; font-size:22px; }
+.btn-sub { font-size:10px; opacity:.6; display:block; margin-top:4px; font-family:'Press Start 2P',monospace; }
+
+/* ========== CHARACTER SELECT ========== */
+#char-screen { background:radial-gradient(ellipse at 50% 50%, #1a1a2e 0%, #0a0a0f 70%); }
+.char-title { font-family:'Bungee Shade',cursive; font-size:clamp(20px,3.5vw,36px); color:#FFD700;
+  text-shadow:0 0 10px #FFD700; margin-bottom:30px; }
+.char-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:15px; max-width:600px; padding:0 20px; }
+.char-card { background:rgba(255,255,255,.05); border:2px solid rgba(255,255,255,.1); border-radius:16px;
+  padding:20px; text-align:center; cursor:pointer; transition:all .3s; }
+.char-card:hover { border-color:#FFD700; background:rgba(255,215,0,.08); transform:translateY(-4px);
+  box-shadow:0 8px 30px rgba(255,215,0,.15); }
+.char-card.selected { border-color:#00E676; background:rgba(0,230,118,.1); box-shadow:0 0 20px rgba(0,230,118,.2); }
+.char-emoji { font-size:48px; margin-bottom:8px; display:block; }
+.char-name { color:#FFD700; font-size:14px; margin-bottom:4px; }
+.char-desc { color:rgba(255,255,255,.5); font-size:10px; font-family:'Press Start 2P',monospace; line-height:1.4; }
+.char-start-btn { margin-top:25px; }
+
+/* ========== OPTIONS ========== */
+#options-screen { background:radial-gradient(ellipse at 50% 50%, #1a1a2e 0%, #0a0a0f 70%); }
+.options-title { font-family:'Bungee Shade',cursive; font-size:28px; color:#FFD700;
+  text-shadow:0 0 10px #FFD700; margin-bottom:30px; }
+.option-row { display:flex; align-items:center; justify-content:space-between; width:350px; max-width:90vw;
+  margin:12px auto; padding:12px 20px; background:rgba(255,255,255,.05); border-radius:10px; }
+.option-label { color:#ccc; font-size:14px; }
+.option-toggle { width:50px; height:26px; border-radius:13px; background:#333; cursor:pointer;
+  position:relative; transition:background .3s; border:none; }
+.option-toggle.on { background:#00E676; }
+.option-toggle::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px;
+  border-radius:50%; background:#fff; transition:left .3s; }
+.option-toggle.on::after { left:27px; }
+.option-range { width:120px; accent-color:#FFD700; }
+
+/* ========== GAME SCREEN ========== */
+#game-screen { background:#000; z-index:5; }
+#gameCanvas { display:block; }
+.hud { position:fixed; top:0; left:0; right:0; padding:10px 20px; display:flex; gap:15px;
+  align-items:center; z-index:20; background:linear-gradient(to bottom, rgba(0,0,0,.6) 0%, transparent 100%);
+  flex-wrap:wrap; }
+.hud-bar { flex:1; min-width:80px; }
+.hud-bar-label { color:#fff; font-size:10px; margin-bottom:3px; display:flex; justify-content:space-between;
+  font-family:'Press Start 2P',monospace; }
+.hud-bar-track { height:12px; background:rgba(255,255,255,.15); border-radius:6px; overflow:hidden; }
+.hud-bar-fill { height:100%; border-radius:6px; transition:width .3s; }
+.hud-bar-fill.hunger { background:linear-gradient(90deg,#FF9800,#F44336); }
+.hud-bar-fill.thirst { background:linear-gradient(90deg,#03A9F4,#2196F3); }
+.hud-bar-fill.patience { background:linear-gradient(90deg,#4CAF50,#8BC34A); }
+.hud-score { color:#FFD700; font-size:14px; font-family:'Press Start 2P',monospace;
+  text-shadow:0 0 10px rgba(255,215,0,.5); min-width:100px; text-align:center; }
+.hud-timer { color:#fff; font-size:14px; font-family:'Press Start 2P',monospace; min-width:80px; text-align:center; }
+.hud-day { color:#00E676; font-size:10px; font-family:'Press Start 2P',monospace; }
+.hud-powerup { position:fixed; top:70px; right:20px; z-index:20; }
+.hud-powerup-item { color:#fff; font-size:12px; padding:5px 10px; margin:3px 0;
+  background:rgba(0,0,0,.5); border-radius:8px; border:1px solid rgba(255,255,255,.2); }
+
+/* ========== GAME OVER / WIN ========== */
+#gameover-screen { background:rgba(0,0,0,.92); }
+.go-emoji { font-size:80px; animation:goBounce 1s ease-in-out infinite; }
+@keyframes goBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-15px)} }
+.go-title { font-family:'Bungee Shade',cursive; font-size:clamp(24px,4vw,42px); color:#ff4444;
+  text-shadow:0 0 20px rgba(255,68,68,.5); margin:15px 0; }
+.go-msg { color:rgba(255,255,255,.7); font-size:14px; margin-bottom:5px; max-width:400px; text-align:center; line-height:1.6; }
+.go-score { color:#FFD700; font-family:'Press Start 2P',monospace; font-size:18px; margin:15px 0; }
+#win-screen { background:rgba(0,0,0,.9); }
+.win-emoji { font-size:80px; animation:goBounce .6s ease-in-out infinite; }
+.win-title { font-family:'Bungee Shade',cursive; font-size:clamp(24px,4vw,42px); color:#00E676;
+  text-shadow:0 0 20px rgba(0,230,118,.5); margin:15px 0; }
+.win-msg { color:rgba(255,255,255,.7); font-size:14px; margin-bottom:5px; max-width:500px; text-align:center; line-height:1.6; }
+
+/* ========== PAUSE ========== */
+#pause-screen { background:rgba(0,0,0,.8); z-index:25; }
+.pause-title { font-family:'Bungee Shade',cursive; font-size:36px; color:#FFD700;
+  text-shadow:0 0 20px #FFD700; margin-bottom:20px; }
+
+/* ========== EVENT POPUP ========== */
+.event-popup { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:30;
+  background:rgba(0,0,0,.9); border:3px solid #FFD700; border-radius:20px; padding:30px 40px;
+  text-align:center; animation:popIn .3s ease-out; pointer-events:none; }
+@keyframes popIn { from{transform:translate(-50%,-50%) scale(0)} to{transform:translate(-50%,-50%) scale(1)} }
+.event-emoji { font-size:60px; display:block; margin-bottom:10px; }
+.event-text { color:#FFD700; font-size:16px; }
+.event-sub { color:rgba(255,255,255,.6); font-size:12px; margin-top:8px; }
+
+/* ========== NIGHT MODE ========== */
+body.night-mode { }
+
+/* ========== QUIT MODAL ========== */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.85); z-index:50; display:none;
+  align-items:center; justify-content:center; }
+.modal-overlay.active { display:flex; }
+.modal { background:#1a1a2e; border:2px solid #ff4444; border-radius:16px; padding:30px; text-align:center; max-width:400px; }
+.modal-text { color:#fff; font-size:16px; margin-bottom:20px; line-height:1.6; }
+.modal-timer { color:#ff4444; font-family:'Press Start 2P',monospace; font-size:24px; margin:10px 0; }
+.modal-btns { display:flex; gap:10px; justify-content:center; }
+.modal-btn { padding:10px 24px; border-radius:8px; border:2px solid; cursor:pointer; font-family:'Russo One',sans-serif;
+  font-size:14px; background:transparent; transition:all .3s; }
+.modal-btn.stay { border-color:#00E676; color:#00E676; }
+.modal-btn.stay:hover { background:rgba(0,230,118,.15); }
+.modal-btn.leave { border-color:#ff4444; color:#ff4444; }
+.modal-btn.leave:hover { background:rgba(255,68,68,.15); }
+
+/* ========== MOBILE CONTROLS ========== */
+.mobile-controls { position:fixed; bottom:20px; left:0; right:0; display:none; justify-content:center;
+  gap:20px; z-index:20; }
+.mobile-btn { width:70px; height:70px; border-radius:50%; border:3px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.1); color:#fff; font-size:28px; display:flex; align-items:center;
+  justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; user-select:none; }
+.mobile-btn:active { background:rgba(255,255,255,.3); border-color:#FFD700; }
+@media (max-width:768px) { .mobile-controls { display:flex; } }
+
+/* ========== COMBO ========== */
+.combo-popup { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:28;
+  color:#FFD700; font-family:'Press Start 2P',monospace; font-size:24px; pointer-events:none;
+  text-shadow:0 0 20px #FFD700; animation:comboAnim .8s ease-out forwards; }
+@keyframes comboAnim { 0%{opacity:1;transform:translate(-50%,-50%) scale(1)} 100%{opacity:0;transform:translate(-50%,-80%) scale(1.5)} }
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar { width:6px; } ::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#FFD700; border-radius:3px; }
+</style>
+</head>
+<body>
+
+<!-- ========== MENU ========== -->
+<div id="menu-screen" class="screen active">
+  <canvas id="menu-particles"></canvas>
+  <div class="menu-content">
+    <div class="game-title">RAMADAN<br>SIMULATOR</div>
+    <div class="game-subtitle">HUNGER STRIKE ROYALE</div>
+    <button class="menu-btn gold" onclick="showScreen('char-screen'); playClick();">
+      <span class="btn-emoji">â˜ªï¸</span> START FAST
+      <span class="btn-sub">bismillah, c'est parti</span>
+    </button>
+    <button class="menu-btn green" onclick="startIftarMode(); playClick();">
+      <span class="btn-emoji">ðŸŒ™</span> IFTAR MODE
+      <span class="btn-sub">commence direct en mode hard</span>
+    </button>
+    <button class="menu-btn purple" onclick="showScreen('options-screen'); playClick();">
+      <span class="btn-emoji">âš™ï¸</span> OPTIONS
+      <span class="btn-sub">degre de difficulte</span>
+    </button>
+    <button class="menu-btn red" onclick="showQuitModal(); playClick();">
+      <span class="btn-emoji">ðŸšª</span> QUIT
+      <span class="btn-sub">sortir = shaytan gagne</span>
+    </button>
+  </div>
+</div>
+
+<!-- ========== CHARACTER SELECT ========== -->
+<div id="char-screen" class="screen">
+  <div class="char-title">CHOISIS TON PERSO</div>
+  <div class="char-grid">
+    <div class="char-card" onclick="selectChar(0)" data-char="0">
+      <span class="char-emoji">ðŸ§•</span>
+      <div class="char-name">LA DARONNE</div>
+      <div class="char-desc">Jilbab fluo + force mentale x1000</div>
+    </div>
+    <div class="char-card" onclick="selectChar(1)" data-char="1">
+      <span class="char-emoji">ðŸ§”</span>
+      <div class="char-name">LE REUF</div>
+      <div class="char-desc">Qamis Supreme + patience infinie</div>
+    </div>
+    <div class="char-card" onclick="selectChar(2)" data-char="2">
+      <span class="char-emoji">ðŸ§•â€â™€ï¸</span>
+      <div class="char-name">LA COUSINE INFLUENCEUSE</div>
+      <div class="char-desc">Hijab Gucci + speed boost</div>
+    </div>
+    <div class="char-card" onclick="selectChar(3)" data-char="3">
+      <span class="char-emoji">ðŸ‘¦</span>
+      <div class="char-name">LE PETIT</div>
+      <div class="char-desc">Free Fire addict + taille mini</div>
+    </div>
+  </div>
+  <button class="menu-btn gold char-start-btn" onclick="startGame(); playClick();">
+    <span class="btn-emoji">â–¶ï¸</span> C'EST PARTI AKHI
+  </button>
+  <button class="menu-btn red" onclick="showScreen('menu-screen'); playClick();" style="margin-top:5px; width:200px;">
+    â† RETOUR
+  </button>
+</div>
+
+<!-- ========== OPTIONS ========== -->
+<div id="options-screen" class="screen">
+  <div class="options-title">âš™ï¸ OPTIONS</div>
+  <div class="option-row">
+    <span class="option-label">ðŸŒ™ Mode Nuit</span>
+    <button class="option-toggle" id="nightToggle" onclick="toggleNight()"></button>
+  </div>
+  <div class="option-row">
+    <span class="option-label">ðŸ”Š Sons</span>
+    <button class="option-toggle on" id="soundToggle" onclick="toggleSound()"></button>
+  </div>
+  <div class="option-row">
+    <span class="option-label">ðŸ“± Difficulte</span>
+    <select style="background:#222;color:#FFD700;border:1px solid #FFD700;padding:5px 10px;border-radius:6px;font-family:inherit;" id="diffSelect">
+      <option value="0">Facile (akhi debutant)</option>
+      <option value="1" selected>Normal (vrai jeune)</option>
+      <option value="2">Hardcore (45Â° au soleil)</option>
+    </select>
+  </div>
+  <div class="option-row">
+    <span class="option-label">ðŸŽ® Vibrations</span>
+    <button class="option-toggle on" id="vibeToggle" onclick="toggleVibe()"></button>
+  </div>
+  <button class="menu-btn gold" onclick="showScreen('menu-screen'); playClick();" style="margin-top:20px; width:200px;">
+    â† RETOUR
+  </button>
+</div>
+
+<!-- ========== GAME SCREEN ========== -->
+<div id="game-screen" class="screen">
+  <canvas id="gameCanvas"></canvas>
+  <div class="hud" id="hud">
+    <div class="hud-bar">
+      <div class="hud-bar-label"><span>ðŸ— FAIM</span><span id="hungerVal">0%</span></div>
+      <div class="hud-bar-track"><div class="hud-bar-fill hunger" id="hungerBar" style="width:0%"></div></div>
+    </div>
+    <div class="hud-bar">
+      <div class="hud-bar-label"><span>ðŸ’§ SOIF</span><span id="thirstVal">0%</span></div>
+      <div class="hud-bar-track"><div class="hud-bar-fill thirst" id="thirstBar" style="width:0%"></div></div>
+    </div>
+    <div class="hud-bar">
+      <div class="hud-bar-label"><span>ðŸ˜¤ PATIENCE</span><span id="patienceVal">100%</span></div>
+      <div class="hud-bar-track"><div class="hud-bar-fill patience" id="patienceBar" style="width:100%"></div></div>
+    </div>
+    <div class="hud-score" id="scoreDisplay">0 PTS</div>
+    <div style="text-align:center;">
+      <div class="hud-timer" id="timerDisplay">05:00</div>
+      <div class="hud-day" id="dayDisplay">JOUR 1/30</div>
+    </div>
+  </div>
+  <div class="mobile-controls">
+    <button class="mobile-btn" id="mLeft" ontouchstart="mobileDir=-1" ontouchend="mobileDir=0" onmousedown="mobileDir=-1" onmouseup="mobileDir=0">â¬…ï¸</button>
+    <button class="mobile-btn" id="mRight" ontouchstart="mobileDir=1" ontouchend="mobileDir=0" onmousedown="mobileDir=1" onmouseup="mobileDir=0">âž¡ï¸</button>
+  </div>
+</div>
+
+<!-- ========== PAUSE ========== -->
+<div id="pause-screen" class="screen">
+  <div class="pause-title">â¸ï¸ PAUSE</div>
+  <button class="menu-btn gold" onclick="resumeGame(); playClick();">
+    <span class="btn-emoji">â–¶ï¸</span> REPRENDRE
+  </button>
+  <button class="menu-btn red" onclick="quitToMenu(); playClick();">
+    <span class="btn-emoji">ðŸ </span> MENU PRINCIPAL
+  </button>
+</div>
+
+<!-- ========== GAME OVER ========== -->
+<div id="gameover-screen" class="screen">
+  <div class="go-emoji" id="goEmoji">ðŸŒ</div>
+  <div class="go-title">T'AS CRAQUE AKHI...</div>
+  <div class="go-msg" id="goMsg">La banane etait trop tentante... Allah ghafour rahim, essaie l'annee prochaine inshaAllah</div>
+  <div class="go-score" id="goScore">SCORE: 0</div>
+  <button class="menu-btn gold" onclick="startGame(); playClick();">
+    <span class="btn-emoji">ðŸ”„</span> RETRY AKHI
+  </button>
+  <button class="menu-btn red" onclick="quitToMenu(); playClick();">
+    <span class="btn-emoji">ðŸ </span> MENU
+  </button>
+</div>
+
+<!-- ========== WIN ========== -->
+<div id="win-screen" class="screen">
+  <div class="win-emoji">ðŸŒ™</div>
+  <div class="win-title">RAMADAN MOUBARAK!</div>
+  <div class="win-msg" id="winMsg">T'as level up ton imane +420 ! Habibi t'es un champion du jeune !</div>
+  <div class="go-score" id="winScore">SCORE: 0</div>
+  <button class="menu-btn gold" onclick="nextDay(); playClick();">
+    <span class="btn-emoji">âž¡ï¸</span> JOUR SUIVANT
+  </button>
+  <button class="menu-btn green" onclick="quitToMenu(); playClick();">
+    <span class="btn-emoji">ðŸ </span> MENU
+  </button>
+</div>
+
+<!-- ========== QUIT MODAL ========== -->
+<div class="modal-overlay" id="quitModal">
+  <div class="modal">
+    <div style="font-size:50px; margin-bottom:10px;">ðŸ‘¹</div>
+    <div class="modal-text">Sortir = Shaytan gagne<br>Tu es SUR de vouloir partir ??</div>
+    <div class="modal-timer" id="quitTimer">5</div>
+    <div class="modal-btns">
+      <button class="modal-btn stay" onclick="closeQuitModal(); playClick();">JE RESTE ðŸ’ª</button>
+      <button class="modal-btn leave" id="quitLeaveBtn" disabled onclick="window.close(); closeQuitModal();">Partir... ðŸ˜¢</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== CONFIGURATION ====================
+const CHARS = [
+  { name:'La Daronne', emoji:'ðŸ§•', color:'#C62828', headColor:'#FFCC80', size:1, speed:1, patience:1.2 },
+  { name:'Le Reuf', emoji:'ðŸ§”', color:'#FAFAFA', headColor:'#D7A86E', size:1, speed:0.9, patience:1.5 },
+  { name:'La Cousine', emoji:'ðŸ’ƒ', color:'#7B1FA2', headColor:'#FFCC80', size:0.95, speed:1.3, patience:0.8 },
+  { name:'Le Petit', emoji:'ðŸ‘¦', color:'#1565C0', headColor:'#D7A86E', size:0.75, speed:1.5, patience:0.7 }
+];
+
+const FOOD_ITEMS = [
+  { emoji:'ðŸŒ', name:'Banane Volante', speed:1, score:-10, sin:true, msg:'La banane t\'a eu...' },
+  { emoji:'ðŸŒ®', name:'Taco Backflip', speed:0.8, score:-15, spin:true, msg:'Le taco etait trop stylÃ©...' },
+  { emoji:'ðŸ¥¤', name:'Verre d\'eau', speed:0.7, score:-20, wave:true, msg:'L\'eau chantait trop bien...' },
+  { emoji:'ðŸŒ¯', name:'Shawarma Rapide', speed:1.2, score:-25, chase:true, msg:'Le shawarma court trop vite...' },
+  { emoji:'ðŸ•', name:'Pizza Haram', speed:0.9, score:-15, msg:'La pizza t\'a alpague...' },
+  { emoji:'ðŸ§', name:'Cupcake Demon', speed:0.6, score:-10, msg:'Le cupcake etait cute mais fatal...' },
+];
+
+const POWERUPS = [
+  { emoji:'ðŸŒ´', name:'Dattes x1000', color:'#FFD700', effect:'dates', duration:0, msg:'+PATIENCE +SCORE' },
+  { emoji:'ðŸ’Ž', name:'Zamzam Energy', color:'#03A9F4', effect:'zamzam', duration:4000, msg:'SLOW MOTION!' },
+  { emoji:'ðŸ“¿', name:'Tasbih Infini', color:'#00E676', effect:'shield', duration:5000, msg:'BOUCLIER ACTIF!' },
+  { emoji:'ðŸ¤²', name:'Doua Power', color:'#BB86FC', effect:'shrink', duration:3000, msg:'MODE MINI!' },
+];
+
+const EVENTS = [
+  { emoji:'ðŸ“±', text:'MERE QUI APPELLE', sub:'wallah t\'as pas mange depuis fajr ???', effect:'blackout', duration:2500 },
+  { emoji:'ðŸ‘¶', text:'LE PETIT FRERE', sub:'il met du sirop dans ton verre d\'eau', effect:'speedup', duration:3000 },
+  { emoji:'ðŸ“º', text:'PUB DELIVEROO', sub:'dates delivery drone inbound!', effect:'rain', duration:3000 },
+  { emoji:'ðŸ˜´', text:'ENVIE DE DORMIR', sub:'tes yeux se ferment tout seuls...', effect:'blur', duration:2500 },
+  { emoji:'ðŸ”¥', text:'CANICULE', sub:'le soleil a decide de te tester...', effect:'heat', duration:3000 },
+];
+
+const GO_MESSAGES = [
+  'Allah ghafour rahim... essaie l\'annee prochaine inshaAllah',
+  'Shaytan 1 - Toi 0... mais abandonne pas akhi',
+  'Meme la daronne aurait craque a ta place...',
+  'C\'est pas grave habibi, y\'a toujours le rattrapage',
+  'Le taco t\'a fait un backflip dans le coeur...',
+];
+
+const WIN_MESSAGES = [
+  'T\'as level up ton imane +420 ! Champion du jeune !',
+  'Ramadan Moubarak habibi ! T\'es un warrior !',
+  'Meme le shawarma a abandonne face a ta patience !',
+  'La daronne est fiere de toi wallah !',
+];
+
+// ==================== GLOBALS ====================
+let canvas, ctx, W, H;
+let gameState = 'menu';
+let selectedChar = 0;
+let nightMode = false;
+let soundOn = true;
+let vibeOn = true;
+let difficulty = 1;
+let mobileDir = 0;
+
+// Game vars
+let player, items, particles, score, gameTime, day, hunger, thirst, patience;
+let keys = {};
+let activePowerups = [];
+let shakeTimer = 0, shakeIntensity = 0;
+let flashTimer = 0, flashColor = '';
+let eventTimer = 0, activeEvent = null, eventPopup = null;
+let combo = 0, comboTimer = 0;
+let bossActive = false, boss = null;
+let lastItemSpawn = 0, lastPowerSpawn = 0;
+let gameOver = false, paused = false;
+let iftarMode = false;
+let animFrame;
+let clouds = [];
+let stars = [];
+
+// ==================== AUDIO SYSTEM ====================
+let audioCtx;
+function initAudio() {
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function playTone(freq, dur, type='sine', vol=0.15) {
+  if(!soundOn || !audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + dur);
+}
+
+function playClick() { initAudio(); playTone(800, 0.08, 'sine', 0.1); playTone(1200, 0.06, 'sine', 0.08); }
+function playCollect() { initAudio(); playTone(523, 0.1); setTimeout(()=>playTone(659, 0.1), 80); setTimeout(()=>playTone(784, 0.15), 160); }
+function playHit() { initAudio(); playTone(200, 0.3, 'sawtooth', 0.15); playTone(150, 0.4, 'square', 0.1); }
+function playGameOverSound() { initAudio(); [400,350,300,200].forEach((f,i)=> setTimeout(()=>playTone(f, 0.3, 'sine', 0.12), i*200)); }
+function playWinSound() { initAudio(); [523,659,784,1047].forEach((f,i)=> setTimeout(()=>playTone(f, 0.2, 'sine', 0.12), i*150)); }
+function playBoss() { initAudio(); playTone(100, 0.5, 'sawtooth', 0.2); setTimeout(()=>playTone(80, 0.5, 'sawtooth', 0.2), 300); }
+function playPowerup() { initAudio(); [600,800,1000,1200].forEach((f,i)=>setTimeout(()=>playTone(f, 0.08), i*50)); }
+function playBismillah() {
+  initAudio();
+  [330,370,415,370,330,294,330].forEach((f,i)=>setTimeout(()=>playTone(f, 0.15, 'sine', 0.1), i*120));
+}
+
+// ==================== PARTICLES ====================
+class Particle {
+  constructor(x, y, color, vx, vy, life, size) {
+    this.x=x; this.y=y; this.color=color; this.vx=vx; this.vy=vy;
+    this.life=life; this.maxLife=life; this.size=size||3;
+  }
+  update(dt) { this.x+=this.vx*dt; this.y+=this.vy*dt; this.vy+=200*dt; this.life-=dt; }
+  draw(ctx) {
+    const a = Math.max(0, this.life/this.maxLife);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size*a, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function spawnParticles(x, y, color, count=10) {
+  for(let i=0; i<count; i++) {
+    const angle = Math.random()*Math.PI*2;
+    const speed = 50 + Math.random()*150;
+    particles.push(new Particle(x, y, color, Math.cos(angle)*speed, Math.sin(angle)*speed - 50, 0.5+Math.random()*0.5, 2+Math.random()*4));
+  }
+}
+
+// ==================== GAME OBJECTS ====================
+function createPlayer() {
+  const ch = CHARS[selectedChar];
+  return {
+    x: W/2, y: H - 120, w: 80*ch.size, h: 120*ch.size,
+    speed: 350 * ch.speed, char: ch, shielded: false, shrunk: false,
+    frame: 0, facing: 1
+  };
+}
+
+function createItem(type, data) {
+  const x = 30 + Math.random()*(W-60);
+  const speedMult = [0.7, 1, 1.5][difficulty];
+  const baseSpeed = 80 + (gameTime/838)*120;
+  return {
+    x, y: -50, w:48, h:48,
+    vy: (baseSpeed * data.speed * speedMult) * (0.8 + Math.random()*0.4),
+    vx: 0, type, data, angle:0, time:0, alive:true
+  };
+}
+
+function createBoss(type) {
+  return {
+    x: W/2, y: 60, w:80, h:80, type, hp:3, maxHp:3,
+    time:0, phase:0, alive:true, attacks:[]
+  };
+}
+
+// ==================== SCREENS ====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function selectChar(i) {
+  selectedChar = i;
+  document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+  document.querySelector(`[data-char="${i}"]`).classList.add('selected');
+  playClick();
+}
+
+function toggleNight() {
+  nightMode = !nightMode;
+  document.getElementById('nightToggle').classList.toggle('on', nightMode);
+  document.body.classList.toggle('night-mode', nightMode);
+  playClick();
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('soundToggle').classList.toggle('on', soundOn);
+  playClick();
+}
+function toggleVibe() {
+  vibeOn = !vibeOn;
+  document.getElementById('vibeToggle').classList.toggle('on', vibeOn);
+  playClick();
+}
+
+let quitInterval;
+function showQuitModal() {
+  const modal = document.getElementById('quitModal');
+  modal.classList.add('active');
+  const btn = document.getElementById('quitLeaveBtn');
+  btn.disabled = true;
+  let t = 5;
+  document.getElementById('quitTimer').textContent = t;
+  quitInterval = setInterval(() => {
+    t--;
+    document.getElementById('quitTimer').textContent = t;
+    if(t <= 0) { clearInterval(quitInterval); btn.disabled = false; }
+  }, 1000);
+}
+function closeQuitModal() {
+  document.getElementById('quitModal').classList.remove('active');
+  clearInterval(quitInterval);
+}
+
+// ==================== GAME LOGIC ====================
+function startGame() {
+  initAudio();
+  playBismillah();
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+
+  difficulty = parseInt(document.getElementById('diffSelect').value);
+  player = createPlayer();
+  items = [];
+  particles = [];
+  activePowerups = [];
+  score = 0;
+  gameTime = 0; // 0 = 05:00, 838 = 18:58
+  day = day || 1;
+  hunger = 0;
+  thirst = 0;
+  patience = 100;
+  combo = 0;
+  comboTimer = 0;
+  gameOver = false;
+  paused = false;
+  bossActive = false;
+  boss = null;
+  activeEvent = null;
+  eventTimer = 15 + Math.random()*10;
+  lastItemSpawn = 0;
+  lastPowerSpawn = 0;
+  shakeTimer = 0;
+  flashTimer = 0;
+  clouds = [];
+  stars = [];
+
+  for(let i=0; i<8; i++) clouds.push({ x:Math.random()*W, y:30+Math.random()*100, w:60+Math.random()*80, speed:10+Math.random()*20 });
+  for(let i=0; i<50; i++) stars.push({ x:Math.random()*W, y:Math.random()*(H*0.5), size:1+Math.random()*2, twinkle:Math.random()*Math.PI*2 });
+
+  if(iftarMode) { gameTime = 650; hunger=50; thirst=60; patience=40; }
+
+  showScreen('game-screen');
+  if(animFrame) cancelAnimationFrame(animFrame);
+  lastTime = performance.now();
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function nextDay() {
+  day++;
+  if(day > 30) { day = 1; showScreen('menu-screen'); return; }
+  iftarMode = false;
+  startGame();
+}
+
+function startIftarMode() {
+  iftarMode = true;
+  day = 1;
+  showScreen('char-screen');
+}
+
+function resumeGame() { paused = false; showScreen('game-screen'); lastTime = performance.now(); animFrame = requestAnimationFrame(gameLoop); }
+function pauseGame() { paused = true; showScreen('pause-screen'); }
+function quitToMenu() { gameOver = true; paused = false; cancelAnimationFrame(animFrame); day = 1; showScreen('menu-screen'); }
+
+function resizeCanvas() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+}
+window.addEventListener('resize', () => { if(canvas) resizeCanvas(); });
+
+// ==================== GAME LOOP ====================
+let lastTime = 0;
+function gameLoop(now) {
+  if(gameOver || paused) return;
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  update(dt);
+  render();
+
+  animFrame = requestAnimationFrame(gameLoop);
+}
+
+function update(dt) {
+  // Game time
+  const timeSpeed = [0.8, 1, 1.4][difficulty];
+  gameTime += dt * timeSpeed;
+
+  // Check win
+  if(gameTime >= 838) { winGame(); return; }
+
+  // Update timer display
+  const totalMin = 5*60 + Math.floor(gameTime);
+  const hh = Math.floor(totalMin / 60);
+  const mm = totalMin % 60;
+  document.getElementById('timerDisplay').textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+  document.getElementById('dayDisplay').textContent = `JOUR ${day}/30`;
+
+  // Bars
+  const progress = gameTime / 838;
+  const hungerRate = (5 + progress * 15) * [0.7, 1, 1.5][difficulty];
+  const thirstRate = (7 + progress * 20) * [0.7, 1, 1.5][difficulty];
+  const patienceRate = (3 + progress * 8) * [0.7, 1, 1.3][difficulty] / CHARS[selectedChar].patience;
+
+  hunger = Math.min(100, hunger + hungerRate * dt / 10);
+  thirst = Math.min(100, thirst + thirstRate * dt / 10);
+  patience = Math.max(0, patience - patienceRate * dt / 10);
+
+  document.getElementById('hungerBar').style.width = hunger + '%';
+  document.getElementById('hungerVal').textContent = Math.floor(hunger) + '%';
+  document.getElementById('thirstBar').style.width = thirst + '%';
+  document.getElementById('thirstVal').textContent = Math.floor(thirst) + '%';
+  document.getElementById('patienceBar').style.width = patience + '%';
+  document.getElementById('patienceVal').textContent = Math.floor(patience) + '%';
+
+  // Check lose
+  if(hunger >= 100 || thirst >= 100 || patience <= 0) { loseGame(hunger>=100?'faim':thirst>=100?'soif':'patience'); return; }
+
+  // Score
+  score += dt * 10 * (1 + combo * 0.5);
+  combo = Math.max(0, combo);
+  comboTimer -= dt;
+  if(comboTimer <= 0) combo = 0;
+  document.getElementById('scoreDisplay').textContent = Math.floor(score) + ' PTS';
+
+  // Player movement
+  let moveDir = 0;
+  if(keys['ArrowLeft'] || keys['KeyA'] || keys['a']) moveDir = -1;
+  if(keys['ArrowRight'] || keys['KeyD'] || keys['d']) moveDir = 1;
+  if(mobileDir !== 0) moveDir = mobileDir;
+
+  const slowMo = activePowerups.some(p => p.effect === 'zamzam');
+  const timeMult = slowMo ? 0.4 : 1;
+
+  player.x += moveDir * player.speed * dt;
+  player.x = Math.max(player.w/2, Math.min(W - player.w/2, player.x));
+  if(moveDir !== 0) { player.facing = moveDir; player.frame += dt * 8; }
+  player.shrunk = activePowerups.some(p => p.effect === 'shrink');
+  player.shielded = activePowerups.some(p => p.effect === 'shield');
+
+  // Spawn items
+  const spawnRate = Math.max(0.3, 1.5 - progress * 1.2) / [1.2, 1, 0.7][difficulty];
+  lastItemSpawn += dt;
+  if(lastItemSpawn >= spawnRate) {
+    lastItemSpawn = 0;
+    const data = FOOD_ITEMS[Math.floor(Math.random()*FOOD_ITEMS.length)];
+    items.push(createItem('food', data));
+  }
+
+  lastPowerSpawn += dt;
+  const powerRate = Math.max(3, 8 - progress * 3);
+  if(lastPowerSpawn >= powerRate) {
+    lastPowerSpawn = 0;
+    const data = POWERUPS[Math.floor(Math.random()*POWERUPS.length)];
+    items.push(createItem('power', data));
+  }
+
+  // Update items
+  const pw = player.shrunk ? player.w * 0.6 : player.w;
+  const ph = player.shrunk ? player.h * 0.6 : player.h;
+
+  for(let item of items) {
+    if(!item.alive) continue;
+    item.time += dt;
+    item.y += item.vy * dt * timeMult;
+
+    // Special movements
+    if(item.data.sin) item.vx = Math.sin(item.time * 3) * 80;
+    if(item.data.wave) item.vx = Math.sin(item.time * 2) * 120;
+    if(item.data.spin) item.angle += dt * 8;
+    if(item.data.chase) {
+      const dx = player.x - item.x;
+      item.vx += (dx > 0 ? 1 : -1) * 60 * dt;
+      item.vx *= 0.98;
+    }
+    item.x += (item.vx || 0) * dt * timeMult;
+    item.x = Math.max(20, Math.min(W-20, item.x));
+
+    // Off screen
+    if(item.y > H + 50) {
+      if(item.type === 'food') { combo++; comboTimer = 3; score += 5; }
+      item.alive = false;
+      continue;
+    }
+
+    // Collision
+    const dx = Math.abs(item.x - player.x);
+    const dy = Math.abs(item.y - (player.y - ph/2));
+    if(dx < (pw/2 + item.w/2) * 0.7 && dy < (ph/2 + item.h/2) * 0.7) {
+      if(item.type === 'food') {
+        if(player.shielded) {
+          spawnParticles(item.x, item.y, '#00E676', 8);
+          playCollect();
+          score += 20;
+        } else {
+          hunger = Math.min(100, hunger + 15);
+          thirst = Math.min(100, thirst + 10);
+          patience = Math.max(0, patience - 5);
+          combo = 0;
+          spawnParticles(item.x, item.y, '#ff4444', 15);
+          shakeTimer = 0.3; shakeIntensity = 8;
+          flashTimer = 0.15; flashColor = 'rgba(255,0,0,0.3)';
+          playHit();
+          if(vibeOn && navigator.vibrate) navigator.vibrate(100);
+        }
+      } else if(item.type === 'power') {
+        const eff = item.data;
+        if(eff.effect === 'dates') {
+          patience = Math.min(100, patience + 25);
+          hunger = Math.max(0, hunger - 10);
+          score += 50;
+        } else {
+          activePowerups.push({ effect:eff.effect, timer:eff.duration/1000, name:eff.name, emoji:eff.emoji });
+          score += 75;
+        }
+        spawnParticles(item.x, item.y, eff.color, 20);
+        playPowerup();
+        showCombo(eff.msg);
+      }
+      item.alive = false;
+    }
+  }
+  items = items.filter(i => i.alive);
+
+  // Update powerups
+  activePowerups = activePowerups.filter(p => {
+    p.timer -= dt;
+    return p.timer > 0;
+  });
+
+  // Update particles
+  particles.forEach(p => p.update(dt));
+  particles = particles.filter(p => p.life > 0);
+
+  // Boss logic
+  const currentHour = 5 + gameTime / 60;
+  if(!bossActive && !boss) {
+    if(currentHour >= 14 && currentHour < 14.5 && day >= 1) { spawnBoss('sun'); }
+    else if(currentHour >= 17 && currentHour < 17.5 && day >= 1) { spawnBoss('smell'); }
+    else if(currentHour >= 18.9 && day >= 1) { spawnBoss('final'); }
+  }
+  if(boss && boss.alive) updateBoss(dt, timeMult);
+
+  // Events
+  eventTimer -= dt;
+  if(eventTimer <= 0 && !activeEvent) {
+    triggerEvent();
+    eventTimer = 20 + Math.random()*15;
+  }
+  if(activeEvent) {
+    activeEvent.timer -= dt * 1000;
+    if(activeEvent.timer <= 0) endEvent();
+  }
+
+  // Shake
+  shakeTimer = Math.max(0, shakeTimer - dt);
+
+  // Flash
+  flashTimer = Math.max(0, flashTimer - dt);
+
+  // Clouds
+  clouds.forEach(c => { c.x += c.speed * dt; if(c.x > W + c.w) c.x = -c.w; });
+}
+
+// ==================== BOSS ====================
+function spawnBoss(type) {
+  bossActive = true;
+  boss = createBoss(type);
+  playBoss();
+  showCombo(type==='sun'?'â˜€ï¸ BOSS 14H : CANICULE!':type==='smell'?'ðŸ‘ƒ BOSS 17H : ODEUR DU FTOUR!':'â° BOSS FINAL : 18H58!');
+}
+
+function updateBoss(dt, timeMult) {
+  boss.time += dt;
+  if(boss.type === 'sun') {
+    boss.x = W/2 + Math.sin(boss.time) * (W/3);
+    if(Math.random() < dt * 2) {
+      items.push({ x:boss.x, y:boss.y+50, w:30, h:30, vy:150*timeMult, vx:(Math.random()-0.5)*100,
+        type:'food', data:{emoji:'â˜€ï¸',name:'Rayon',speed:1,score:-10,msg:'Brule!'}, angle:0, time:0, alive:true });
+    }
+  } else if(boss.type === 'smell') {
+    boss.x = W/2 + Math.sin(boss.time*0.5) * (W/4);
+    if(Math.random() < dt * 1.5) {
+      items.push({ x:boss.x, y:boss.y+50, w:30, h:30, vy:120*timeMult, vx:(Math.random()-0.5)*80,
+        type:'food', data:{emoji:'ðŸ’¨',name:'Odeur',speed:0.8,score:-8,msg:'L\'odeur...'}, angle:0, time:0, alive:true });
+    }
+    patience -= dt * 3;
+  } else if(boss.type === 'final') {
+    boss.x = W/2 + Math.sin(boss.time*2) * (W/3);
+    if(Math.random() < dt * 3) {
+      const data = FOOD_ITEMS[Math.floor(Math.random()*FOOD_ITEMS.length)];
+      items.push(createItem('food', data));
+    }
+  }
+
+  // Boss timeout
+  if(boss.time > 15) { boss.alive = false; bossActive = false; boss = null; score += 200; showCombo('BOSS VAINCU! +200'); playCollect(); }
+}
+
+// ==================== EVENTS ====================
+function triggerEvent() {
+  const evt = EVENTS[Math.floor(Math.random()*EVENTS.length)];
+  activeEvent = { ...evt, timer:evt.duration };
+
+  // Show popup
+  const popup = document.createElement('div');
+  popup.className = 'event-popup';
+  popup.innerHTML = `<span class="event-emoji">${evt.emoji}</span><div class="event-text">${evt.text}</div><div class="event-sub">${evt.sub}</div>`;
+  document.body.appendChild(popup);
+  eventPopup = popup;
+  setTimeout(() => { if(popup.parentNode) popup.remove(); }, evt.duration);
+
+  if(evt.effect === 'blackout') playTone(200, 0.5, 'square', 0.1);
+  if(evt.effect === 'speedup') playTone(600, 0.2, 'sawtooth', 0.1);
+}
+
+function endEvent() {
+  activeEvent = null;
+  if(eventPopup && eventPopup.parentNode) eventPopup.remove();
+}
+
+// ==================== GAME END ====================
+function loseGame(reason) {
+  gameOver = true;
+  cancelAnimationFrame(animFrame);
+  playGameOverSound();
+
+  const emojis = { faim:'ðŸ—', soif:'ðŸ’§', patience:'ðŸ˜¤' };
+  document.getElementById('goEmoji').textContent = emojis[reason] || 'ðŸŒ';
+  document.getElementById('goMsg').textContent = GO_MESSAGES[Math.floor(Math.random()*GO_MESSAGES.length)];
+  document.getElementById('goScore').textContent = `SCORE: ${Math.floor(score)}`;
+
+  setTimeout(() => showScreen('gameover-screen'), 500);
+}
+
+function winGame() {
+  gameOver = true;
+  cancelAnimationFrame(animFrame);
+  playWinSound();
+
+  document.getElementById('winMsg').textContent = WIN_MESSAGES[Math.floor(Math.random()*WIN_MESSAGES.length)];
+  document.getElementById('winScore').textContent = `SCORE: ${Math.floor(score)}`;
+
+  setTimeout(() => showScreen('win-screen'), 500);
+}
+
+function showCombo(text) {
+  const el = document.createElement('div');
+  el.className = 'combo-popup';
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+// ==================== RENDERING ====================
+function render() {
+  ctx.save();
+
+  // Screen shake
+  if(shakeTimer > 0) {
+    const sx = (Math.random()-0.5) * shakeIntensity;
+    const sy = (Math.random()-0.5) * shakeIntensity;
+    ctx.translate(sx, sy);
+  }
+
+  // Background
+  drawBackground();
+
+  // Items
+  for(const item of items) drawItem(item);
+
+  // Player
+  drawPlayer();
+
+  // Boss
+  if(boss && boss.alive) drawBoss();
+
+  // Particles
+  particles.forEach(p => p.draw(ctx));
+
+  // Event effects
+  if(activeEvent) {
+    if(activeEvent.effect === 'blackout') {
+      ctx.fillStyle = `rgba(0,0,0,${0.7 + Math.sin(Date.now()/200)*0.2})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FFD700';
+      ctx.font = '20px "Press Start 2P"';
+      ctx.textAlign = 'center';
+      ctx.fillText('ðŸ“± ALLO ???', W/2, H/2);
+    }
+    if(activeEvent.effect === 'blur') {
+      ctx.fillStyle = 'rgba(0,0,30,0.3)';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if(activeEvent.effect === 'heat') {
+      ctx.fillStyle = 'rgba(255,100,0,0.1)';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  // Flash
+  if(flashTimer > 0) {
+    ctx.fillStyle = flashColor;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Zamzam effect
+  if(activePowerups.some(p => p.effect === 'zamzam')) {
+    ctx.strokeStyle = 'rgba(3,169,244,0.3)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, W-20, H-20);
+  }
+
+  // Shield indicator
+  if(player.shielded) {
+    ctx.strokeStyle = `rgba(0,230,118,${0.3+Math.sin(Date.now()/200)*0.2})`;
+    ctx.lineWidth = 3;
+    const r = (player.shrunk ? player.w*0.6 : player.w) * 0.8;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y - (player.shrunk ? player.h*0.3 : player.h*0.5), r, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawBackground() {
+  const progress = gameTime / 838;
+  const isNight = nightMode;
+
+  // Sky
+  let skyTop, skyBot;
+  if(isNight) {
+    skyTop = '#0a0a2e'; skyBot = '#1a1a4e';
+  } else {
+    const r1 = Math.floor(135 - progress*80);
+    const g1 = Math.floor(206 - progress*60);
+    const b1 = Math.floor(235 - progress*40);
+    skyTop = `rgb(${r1},${g1},${b1})`;
+    skyBot = `rgb(${Math.min(255,r1+60)},${Math.min(255,g1+30)},${Math.min(255,b1+10)})`;
+  }
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, H*0.65);
+  skyGrad.addColorStop(0, skyTop);
+  skyGrad.addColorStop(1, skyBot);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Stars (night mode)
+  if(isNight) {
+    stars.forEach(s => {
+      const twinkle = 0.3 + Math.sin(Date.now()/500 + s.twinkle) * 0.7;
+      ctx.globalAlpha = twinkle;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    // Moon
+    ctx.fillStyle = '#FFFDE7';
+    ctx.beginPath();
+    ctx.arc(W*0.8, 60, 35, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = isNight ? '#0a0a2e' : skyTop;
+    ctx.beginPath();
+    ctx.arc(W*0.8+12, 55, 30, 0, Math.PI*2);
+    ctx.fill();
+  } else {
+    // Sun
+    const sunX = W * 0.2 + (W * 0.6) * progress;
+    const sunY = 60 + Math.sin(progress * Math.PI) * -20 + progress * 30;
+    ctx.fillStyle = '#FDD835';
+    ctx.shadowColor = '#FDD835';
+    ctx.shadowBlur = 30;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, 30, 0, Math.PI*2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    // Sun face
+    ctx.fillStyle = '#E65100';
+    ctx.font = '18px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(progress > 0.7 ? 'ðŸ˜ˆ' : progress > 0.4 ? 'ðŸ˜' : 'ðŸ˜Š', sunX, sunY + 6);
+  }
+
+  // Clouds
+  ctx.fillStyle = isNight ? 'rgba(100,100,150,0.3)' : 'rgba(255,255,255,0.7)';
+  clouds.forEach(c => {
+    ctx.beginPath();
+    ctx.ellipse(c.x, c.y, c.w/2, 20, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(c.x - c.w*0.25, c.y - 8, c.w*0.3, 15, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(c.x + c.w*0.2, c.y - 5, c.w*0.25, 12, 0, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  // Hills
+  const hillColor = isNight ? '#0d3d0d' : '#4CAF50';
+  const hillColor2 = isNight ? '#0a2d0a' : '#388E3C';
+  ctx.fillStyle = hillColor;
+  ctx.beginPath();
+  ctx.moveTo(0, H*0.65);
+  for(let x=0; x<=W; x+=50) {
+    ctx.lineTo(x, H*0.65 - Math.sin(x/150)*30 - Math.sin(x/80)*15);
+  }
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = hillColor2;
+  ctx.beginPath();
+  ctx.moveTo(0, H*0.72);
+  for(let x=0; x<=W; x+=50) {
+    ctx.lineTo(x, H*0.72 - Math.sin(x/120+2)*25 - Math.sin(x/60)*10);
+  }
+  ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+  // Ground
+  ctx.fillStyle = isNight ? '#3E2723' : '#795548';
+  ctx.fillRect(0, H*0.85, W, H*0.15);
+  ctx.fillStyle = isNight ? '#4E342E' : '#8D6E63';
+  ctx.fillRect(0, H*0.85, W, 4);
+}
+
+function drawPlayer() {
+  const ch = CHARS[selectedChar];
+  const scale = player.shrunk ? 0.6 : 1;
+  const w = player.w * scale;
+  const h = player.h * scale;
+  const x = player.x;
+  const y = player.y;
+  const bobY = Math.sin(player.frame) * 3;
+
+  ctx.save();
+  ctx.translate(x, y + bobY);
+  ctx.scale(player.facing, 1);
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(0, h*0.05, w*0.5, 6, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Body
+  ctx.fillStyle = ch.color;
+  ctx.beginPath();
+  if(selectedChar === 0) { // Daronne - dress
+    ctx.moveTo(-w*0.35, -h*0.2);
+    ctx.lineTo(-w*0.45, h*0.0);
+    ctx.lineTo(w*0.45, h*0.0);
+    ctx.lineTo(w*0.35, -h*0.2);
+    ctx.closePath();
+  } else if(selectedChar === 1) { // Reuf - qamis
+    ctx.roundRect(-w*0.3, -h*0.25, w*0.6, h*0.28, 4);
+  } else if(selectedChar === 2) { // Cousine
+    ctx.roundRect(-w*0.28, -h*0.25, w*0.56, h*0.22, 4);
+  } else { // Petit
+    ctx.roundRect(-w*0.25, -h*0.2, w*0.5, h*0.2, 4);
+  }
+  ctx.fill();
+
+  // Legs
+  ctx.fillStyle = selectedChar === 1 ? '#E0E0E0' : selectedChar === 2 ? '#1A237E' : '#37474F';
+  const legOff = Math.sin(player.frame * 2) * 4;
+  ctx.fillRect(-w*0.15, -h*0.02, w*0.12, h*0.08);
+  ctx.fillRect(w*0.05, -h*0.02, w*0.12, h*0.08);
+
+  // Head
+  ctx.fillStyle = ch.headColor;
+  ctx.beginPath();
+  ctx.arc(0, -h*0.38, w*0.28, 0, Math.PI*2);
+  ctx.fill();
+
+  // Headwear
+  if(selectedChar === 0 || selectedChar === 2) { // Hijab
+    ctx.fillStyle = selectedChar === 0 ? '#E53935' : '#7B1FA2';
+    ctx.beginPath();
+    ctx.arc(0, -h*0.42, w*0.32, Math.PI, 0);
+    ctx.quadraticCurveTo(w*0.35, -h*0.2, w*0.2, -h*0.15);
+    ctx.lineTo(-w*0.2, -h*0.15);
+    ctx.quadraticCurveTo(-w*0.35, -h*0.2, -w*0.32, -h*0.42);
+    ctx.fill();
+  } else if(selectedChar === 1) { // Kufi
+    ctx.fillStyle = '#FAFAFA';
+    ctx.beginPath();
+    ctx.ellipse(0, -h*0.52, w*0.22, w*0.08, 0, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // Eyes
+  ctx.fillStyle = '#333';
+  ctx.beginPath();
+  ctx.arc(-w*0.1, -h*0.4, 4.5, 0, Math.PI*2);
+  ctx.arc(w*0.1, -h*0.4, 4.5, 0, Math.PI*2);
+  ctx.fill();
+
+  // Mouth
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  const mouthY = -h*0.32;
+  if(hunger > 70 || thirst > 70) {
+    ctx.arc(0, mouthY+4, 7, 0, Math.PI, true); // sad
+  } else {
+    ctx.arc(0, mouthY, 7, 0, Math.PI); // happy
+  }
+  ctx.stroke();
+
+  // Phone for le petit
+  if(selectedChar === 3) {
+    ctx.fillStyle = '#333';
+    ctx.fillRect(w*0.2, -h*0.22, w*0.15, w*0.22);
+    ctx.fillStyle = '#4FC3F7';
+    ctx.fillRect(w*0.22, -h*0.2, w*0.11, w*0.16);
+  }
+
+  // Shield glow
+  if(player.shielded) {
+    ctx.strokeStyle = `rgba(0,230,118,${0.5+Math.sin(Date.now()/200)*0.3})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -h*0.2, w*0.6, 0, Math.PI*2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawItem(item) {
+  ctx.save();
+  ctx.translate(item.x, item.y);
+  if(item.data.spin) ctx.rotate(item.angle);
+
+  ctx.font = `${item.w}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Glow for powerups
+  if(item.type === 'power') {
+    ctx.shadowColor = item.data.color || '#FFD700';
+    ctx.shadowBlur = 15 + Math.sin(Date.now()/200)*5;
+  }
+
+  ctx.fillText(item.data.emoji, 0, 0);
+  ctx.shadowBlur = 0;
+
+  // Nargue text for water
+  if(item.data.wave && item.time > 0.5) {
+    ctx.font = '10px "Press Start 2P"';
+    ctx.fillStyle = '#03A9F4';
+    ctx.fillText('bois-moi~', 0, -25);
+  }
+
+  ctx.restore();
+}
+
+function drawBoss() {
+  ctx.save();
+  ctx.translate(boss.x, boss.y);
+
+  const pulse = 1 + Math.sin(Date.now()/300) * 0.1;
+  ctx.scale(pulse, pulse);
+
+  if(boss.type === 'sun') {
+    ctx.shadowColor = '#FF6F00';
+    ctx.shadowBlur = 40;
+    ctx.font = '70px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('â˜€ï¸', 0, 0);
+    ctx.font = '14px "Press Start 2P"';
+    ctx.fillStyle = '#FF6F00';
+    ctx.fillText('48Â° AKHI', 0, 50);
+  } else if(boss.type === 'smell') {
+    ctx.font = '60px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('ðŸ²', 0, 0);
+    ctx.font = '14px "Press Start 2P"';
+    ctx.fillStyle = '#FF9800';
+    ctx.fillText('FTOUR DU VOISIN', 0, 50);
+  } else {
+    ctx.font = '60px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('â°', 0, 0);
+    ctx.font = '16px "Press Start 2P"';
+    ctx.fillStyle = '#ff4444';
+    const remain = Math.max(0, 838 - gameTime);
+    ctx.fillText(`${Math.ceil(remain)}s...`, 0, 50);
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+// ==================== MENU PARTICLES ====================
+function initMenuParticles() {
+  const mc = document.getElementById('menu-particles');
+  const mctx = mc.getContext('2d');
+  mc.width = window.innerWidth;
+  mc.height = window.innerHeight;
+
+  const mParticles = [];
+  for(let i=0; i<60; i++) {
+    mParticles.push({
+      x: Math.random()*mc.width, y: Math.random()*mc.height,
+      vx: (Math.random()-0.5)*0.5, vy: -0.3 - Math.random()*0.5,
+      size: 1 + Math.random()*3, color: Math.random() > 0.5 ? '#FFD700' : '#00E676',
+      alpha: 0.2 + Math.random()*0.5
+    });
+  }
+
+  function animMenu() {
+    mctx.clearRect(0, 0, mc.width, mc.height);
+    mParticles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if(p.y < -10) { p.y = mc.height + 10; p.x = Math.random()*mc.width; }
+      if(p.x < -10) p.x = mc.width + 10;
+      if(p.x > mc.width + 10) p.x = -10;
+      mctx.globalAlpha = p.alpha * (0.5 + Math.sin(Date.now()/1000 + p.x)*0.5);
+      mctx.fillStyle = p.color;
+      mctx.beginPath();
+      mctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+      mctx.fill();
+    });
+    mctx.globalAlpha = 1;
+    requestAnimationFrame(animMenu);
+  }
+  animMenu();
+
+  window.addEventListener('resize', () => { mc.width = window.innerWidth; mc.height = window.innerHeight; });
+}
+
+// ==================== INPUT ====================
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  keys[e.key] = true;
+  if(e.code === 'Escape' && gameState !== 'menu') {
+    if(!gameOver && !paused && document.getElementById('game-screen').classList.contains('active')) pauseGame();
+    else if(paused) resumeGame();
+  }
+  // Cheat code detection
+  if(e.code === 'KeyI' && e.ctrlKey) { // Ctrl+I = instant iftar debug
+    if(!gameOver && document.getElementById('game-screen').classList.contains('active')) {
+      gameTime = 835;
+      showCombo('CHEAT: IFTAR IMMINENT!');
+    }
+  }
+});
+window.addEventListener('keyup', e => { keys[e.code] = false; keys[e.key] = false; });
+
+// Prevent scrolling
+window.addEventListener('keydown', e => {
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+});
+
+// Touch support
+let touchStartX = 0;
+canvas && canvas.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+canvas && canvas.addEventListener('touchmove', e => {
+  const dx = e.touches[0].clientX - touchStartX;
+  if(Math.abs(dx) > 20) mobileDir = dx > 0 ? 1 : -1;
+});
+canvas && canvas.addEventListener('touchend', () => { mobileDir = 0; });
+
+// ==================== INIT ====================
+selectChar(0);
+initMenuParticles();
+day = 1;
+
+// Preselect first character
+document.querySelector('[data-char="0"]').classList.add('selected');
+</script>
+
+</body>
+</html>
